@@ -14,8 +14,8 @@ STATE_DIR = os.path.join(ROOT, "state")
 os.makedirs(STATE_DIR, exist_ok=True)
 LINKS_PATH = os.path.join(STATE_DIR, "telegram_links.txt")
 PROCESSED_PATH = os.path.join(STATE_DIR, "processed_links.txt")
-TARGET_CHANNEL = "hasadalyoum"
-START_AFTER_POST_ID = 26732
+TARGET_CHANNEL = "aljnoubvoice"
+START_AFTER_POST_ID = 9373
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 "
                   "(KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
