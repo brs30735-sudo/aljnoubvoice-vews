@@ -1,3 +1,4 @@
+import json
 import os
 import re
 import sys
@@ -6,7 +7,7 @@ import time
 
 import requests
 
-from account_rotation import select_rotating_account
+from account_rotation import load_accounts
 from browser_sender import BrowserSender
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -16,6 +17,10 @@ LINKS_PATH = os.path.join(STATE_DIR, "telegram_links.txt")
 PROCESSED_PATH = os.path.join(STATE_DIR, "processed_links.txt")
 TARGET_CHANNEL = "aljnoubvoice"
 START_AFTER_POST_ID = 9373
+SCHEDULE_PATH = os.path.join(STATE_DIR, "schedule.json")
+TOTAL_PASSES = 4
+PASS_GAP = 60 * 60
+EARLY_TOLERANCE = 5 * 60  # cron never fires at the exact same second
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 "
                   "(KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
@@ -135,28 +140,82 @@ def run_browser_send(sender, links):
     return 1 if failures else 0
 
 
+def load_schedule():
+    if not os.path.exists(SCHEDULE_PATH):
+        return {}
+    with open(SCHEDULE_PATH, "r", encoding="utf-8") as file:
+        return json.load(file)
+
+
+def save_schedule(schedule):
+    write_lines(SCHEDULE_PATH, [json.dumps(schedule, indent=1)])
+
+
 def main():
+    result = 0
+    schedule = load_schedule()
     try:
-        links = pull_once()
+        for link in pull_once():
+            schedule.setdefault(link, {"done": 0, "next": 0})
+        save_schedule(schedule)
     except Exception as error:
+        # Already scheduled passes still run when Telegram is unreachable.
         log(f"❌ تعذر سحب الروابط الجديدة ({type(error).__name__}: {error})")
-        return 1
+        result = 1
 
-    if not links:
-        return 0
+    now = time.time()
+    due = sorted(
+        (link for link, item in schedule.items() if item["next"] <= now + EARLY_TOLERANCE),
+        key=post_id, reverse=True,
+    )
+    if not due:
+        log("💤 لا توجد روابط مستحقة الآن.")
+        return result
 
     try:
-        account_number, username, password = select_rotating_account(os.environ, STATE_DIR)
-    except (OSError, ValueError) as error:
-        log(f"❌ تعذر اختيار الحساب؛ تحقق من الأسرار وحالة account_rotation.json: {error}")
+        accounts = load_accounts(os.environ)
+    except ValueError as error:
+        log(f"❌ تحقق من أسرار الحسابات: {error}")
         return 1
 
-    log(
-        f"🚀 تشغيل حصاد | القناة: @{TARGET_CHANNEL} | "
-        f"الحساب رقم {account_number} من 3 | {len(links)} روابط جديدة"
-    )
-    with BrowserSender(username, password) as sender:
-        return run_browser_send(sender, links)
+    # The three first passes of a link always use three different accounts.
+    groups = {}
+    for link in due:
+        index = (post_id(link) + schedule[link]["done"]) % len(accounts)
+        groups.setdefault(index, []).append(link)
+
+    for index, links in sorted(groups.items()):
+        number, username, password = accounts[index]
+        log(f"🚀 تشغيل حصاد | القناة: @{TARGET_CHANNEL} | الحساب رقم {number} | {len(links)} روابط")
+        try:
+            with BrowserSender(username, password) as sender:
+                for link in links:
+                    item = schedule[link]
+                    turn = item["done"] + 1
+                    # Recorded before sending: a pass is never paid for twice.
+                    item["done"] = turn
+                    item["next"] = int(time.time()) + PASS_GAP
+                    if turn >= TOTAL_PASSES:
+                        del schedule[link]
+                    save_schedule(schedule)
+                    log(f"معالجة {link} | المرة {turn} من {TOTAL_PASSES}")
+                    try:
+                        status = sender(link)
+                    except Exception as error:
+                        log(f"⚠️ تعذر تنفيذ الرابط ({type(error).__name__}: {error})")
+                        status = "fail"
+                    if status == "ok":
+                        log("✅ نجح الرابط.")
+                        continue
+                    result = 1
+                    if status == "fatal":
+                        log("⏹️ توقف هذا الحساب: تحقق من بيانات الدخول أو الرصيد.")
+                        break
+                    log("⚠️ لم ينجح الطلب عبر الموقع.")
+        except Exception as error:
+            log(f"⚠️ تعذر تشغيل الحساب رقم {number} ({type(error).__name__}: {error})")
+            result = 1
+    return result
 
 
 if __name__ == "__main__":
