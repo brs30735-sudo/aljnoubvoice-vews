@@ -1,23 +1,7 @@
 {
- "https://t.me/aljnoubvoice/9876": {
-  "done": 3,
-  "next": 1798488082
- },
- "https://t.me/aljnoubvoice/9875": {
-  "done": 3,
-  "next": 1798488076
- },
- "https://t.me/aljnoubvoice/9874": {
-  "done": 3,
-  "next": 1798488055
- },
- "https://t.me/aljnoubvoice/9873": {
-  "done": 3,
-  "next": 1798488093
- },
  "https://t.me/aljnoubvoice/9877": {
-  "done": 1,
-  "next": 1798488066
+  "done": 2,
+  "next": 1798491685
  },
  "https://t.me/aljnoubvoice/9879": {
   "done": 1,
@@ -26,5 +10,21 @@
  "https://t.me/aljnoubvoice/9878": {
   "done": 1,
   "next": 1798489861
+ },
+ "https://t.me/aljnoubvoice/9883": {
+  "done": 1,
+  "next": 1798491653
+ },
+ "https://t.me/aljnoubvoice/9882": {
+  "done": 1,
+  "next": 1798491630
+ },
+ "https://t.me/aljnoubvoice/9881": {
+  "done": 1,
+  "next": 1798491676
+ },
+ "https://t.me/aljnoubvoice/9880": {
+  "done": 1,
+  "next": 1798491663
  }
 }
