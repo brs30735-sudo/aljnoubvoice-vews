@@ -39,10 +39,6 @@
   "done": 3,
   "next": 1798653630
  },
- "https://t.me/aljnoubvoice/9960": {
-  "done": 3,
-  "next": 1798651849
- },
  "https://t.me/aljnoubvoice/9959": {
   "done": 3,
   "next": 1798651839
@@ -52,11 +48,15 @@
   "next": 1798653643
  },
  "https://t.me/aljnoubvoice/9963": {
-  "done": 1,
-  "next": 1798651836
+  "done": 2,
+  "next": 1798655432
  },
  "https://t.me/aljnoubvoice/9964": {
   "done": 1,
   "next": 1798653633
+ },
+ "https://t.me/aljnoubvoice/9965": {
+  "done": 1,
+  "next": 1798655442
  }
 }
