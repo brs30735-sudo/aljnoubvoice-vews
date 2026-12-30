@@ -35,32 +35,32 @@ class BatchProcessingTests(unittest.TestCase):
             status_code = 200
             text = " ".join(
                 f"/aljnoubvoice/{number}"
-                for number in (9373, 9375, 9374, 9361, 9376)
+                for number in (9970, 9972, 9971, 9958, 9973)
             )
 
         with patch.object(main.requests, "get", return_value=Response()):
             self.assertEqual(
                 main.fetch_links(),
                 [
-                    "https://t.me/aljnoubvoice/9376",
-                    "https://t.me/aljnoubvoice/9375",
-                    "https://t.me/aljnoubvoice/9374",
+                    "https://t.me/aljnoubvoice/9973",
+                    "https://t.me/aljnoubvoice/9972",
+                    "https://t.me/aljnoubvoice/9971",
                 ],
             )
 
     def test_first_run_processes_all_new_links_newest_first(self):
         batch = [
-            "https://t.me/aljnoubvoice/9375",
-            "https://t.me/aljnoubvoice/9377",
-            "https://t.me/aljnoubvoice/9374",
-            "https://t.me/aljnoubvoice/9373",
+            "https://t.me/aljnoubvoice/9972",
+            "https://t.me/aljnoubvoice/9974",
+            "https://t.me/aljnoubvoice/9971",
+            "https://t.me/aljnoubvoice/9970",
         ]
         with patch.object(main, "fetch_links", return_value=batch):
             selected = main.pull_once()
         expected = [
-            "https://t.me/aljnoubvoice/9377",
-            "https://t.me/aljnoubvoice/9375",
-            "https://t.me/aljnoubvoice/9374",
+            "https://t.me/aljnoubvoice/9974",
+            "https://t.me/aljnoubvoice/9972",
+            "https://t.me/aljnoubvoice/9971",
         ]
         sender = FakeSender()
         self.assertEqual(selected, expected)
@@ -70,12 +70,12 @@ class BatchProcessingTests(unittest.TestCase):
 
     def test_next_run_processes_only_new_links_after_previous_batch(self):
         first = [
-            "https://t.me/aljnoubvoice/9375",
-            "https://t.me/aljnoubvoice/9374",
+            "https://t.me/aljnoubvoice/9972",
+            "https://t.me/aljnoubvoice/9971",
         ]
         second = [
-            "https://t.me/aljnoubvoice/9378",
-            "https://t.me/aljnoubvoice/9377",
+            "https://t.me/aljnoubvoice/9975",
+            "https://t.me/aljnoubvoice/9974",
         ]
         with patch.object(main, "fetch_links", return_value=first):
             selected_first = main.pull_once()
@@ -84,8 +84,8 @@ class BatchProcessingTests(unittest.TestCase):
         with patch.object(main, "fetch_links", return_value=first + second):
             selected_second = main.pull_once()
         expected = [
-            "https://t.me/aljnoubvoice/9378",
-            "https://t.me/aljnoubvoice/9377",
+            "https://t.me/aljnoubvoice/9975",
+            "https://t.me/aljnoubvoice/9974",
         ]
         self.assertEqual(selected_second, expected)
         sender = FakeSender()
@@ -93,7 +93,7 @@ class BatchProcessingTests(unittest.TestCase):
         self.assertEqual(sender.calls, expected)
 
     def test_no_new_posts_does_not_replay_old_or_pending_links(self):
-        stale = "https://t.me/aljnoubvoice/9381"
+        stale = "https://t.me/aljnoubvoice/9978"
         with open(main.LINKS_PATH, "w", encoding="utf-8") as file:
             file.write(stale + "\n")
         with open(main.PROCESSED_PATH, "w", encoding="utf-8") as file:
@@ -105,9 +105,9 @@ class BatchProcessingTests(unittest.TestCase):
 
     def test_unprocessed_old_links_at_or_before_boundary_are_ignored(self):
         older = [
-            "https://t.me/aljnoubvoice/9373",
-            "https://t.me/aljnoubvoice/9372",
-            "https://t.me/aljnoubvoice/9241",
+            "https://t.me/aljnoubvoice/9970",
+            "https://t.me/aljnoubvoice/9969",
+            "https://t.me/aljnoubvoice/5000",
         ]
         with patch.object(main, "fetch_links", return_value=older):
             self.assertEqual(main.pull_once(), [])
@@ -116,9 +116,9 @@ class BatchProcessingTests(unittest.TestCase):
 
     def test_fatal_stop_does_not_make_unattempted_links_replayable(self):
         batch = [
-            "https://t.me/aljnoubvoice/9384",
-            "https://t.me/aljnoubvoice/9383",
-            "https://t.me/aljnoubvoice/9382",
+            "https://t.me/aljnoubvoice/9981",
+            "https://t.me/aljnoubvoice/9980",
+            "https://t.me/aljnoubvoice/9979",
         ]
         with patch.object(main, "fetch_links", return_value=batch):
             selected = main.pull_once()
